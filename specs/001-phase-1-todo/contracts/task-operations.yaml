@@ -1,0 +1,281 @@
+# Task Operations Contract
+# Defines the API contracts for Todo operations
+# These contracts are technology-agnostic and will be reused as:
+# - CLI input validation (Phase I)
+# - REST API endpoints (Phase II)
+# - MCP tool schemas (Phase III)
+
+version: "1.0"
+description: "Core Todo operations contract for in-memory application"
+
+operations:
+  # Create Task Operation
+  create_task:
+    name: "Create Task"
+    description: "Create a new task with title and optional description"
+    input:
+      type: "object"
+      properties:
+        title:
+          type: "string"
+          description: "Required task title"
+          required: true
+          validation: "Non-empty after trimming whitespace"
+          constraints:
+            minLength: 1
+        description:
+          type: "string"
+          description: "Optional task description"
+          required: false
+          nullable: true
+    output:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Unique task identifier (system-generated)"
+        title:
+          type: "string"
+          description: "Task title"
+        description:
+          type: "string"
+          description: "Task description or null"
+          nullable: true
+        completed:
+          type: "boolean"
+          description: "Completion status (always false on creation)"
+    errors:
+      - name: "InvalidTaskTitle"
+        description: "Title is empty or contains only whitespace"
+        http_status: 400
+      - name: "ValidationError"
+        description: "Input validation failed"
+        http_status: 400
+
+  # Update Task Operation
+  update_task:
+    name: "Update Task"
+    description: "Update title and/or description of an existing task"
+    input:
+      type: "object"
+      properties:
+        task_id:
+          type: "integer"
+          description: "ID of task to update"
+          required: true
+          validation: "Must exist in repository"
+        title:
+          type: "string"
+          description: "New task title (optional)"
+          required: false
+          nullable: true
+          validation: "Non-empty after trimming whitespace if provided"
+        description:
+          type: "string"
+          description: "New task description (optional)"
+          required: false
+          nullable: true
+      constraints:
+        - "At least one of 'title' or 'description' must be provided"
+    output:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Task identifier"
+        title:
+          type: "string"
+          description: "Updated task title"
+        description:
+          type: "string"
+          description: "Updated task description or null"
+          nullable: true
+        completed:
+          type: "boolean"
+          description: "Completion status (unchanged by update)"
+    errors:
+      - name: "TaskNotFound"
+        description: "Task with specified ID does not exist"
+        http_status: 404
+      - name: "UpdateConflict"
+        description: "No fields provided for update"
+        http_status: 400
+      - name: "InvalidTaskTitle"
+        description: "Title is empty or contains only whitespace"
+        http_status: 400
+
+  # Delete Task Operation
+  delete_task:
+    name: "Delete Task"
+    description: "Delete a task by its identifier"
+    input:
+      type: "object"
+      properties:
+        task_id:
+          type: "integer"
+          description: "ID of task to delete"
+          required: true
+          validation: "Must exist in repository"
+    output:
+      type: "object"
+      properties:
+        success:
+          type: "boolean"
+          description: "Always true if deletion succeeds"
+        message:
+          type: "string"
+          description: "Confirmation message"
+    errors:
+      - name: "TaskNotFound"
+        description: "Task with specified ID does not exist"
+        http_status: 404
+
+  # View Tasks Operation
+  view_tasks:
+    name: "View Tasks"
+    description: "List all tasks currently in memory"
+    input:
+      type: "object"
+      properties: {}
+    output:
+      type: "object"
+      properties:
+        tasks:
+          type: "array"
+          description: "Array of all tasks"
+          items:
+            type: "object"
+            properties:
+              id:
+                type: "integer"
+                description: "Task identifier"
+              title:
+                type: "string"
+                description: "Task title"
+              description:
+                type: "string"
+                description: "Task description or null"
+                nullable: true
+              completed:
+                type: "boolean"
+                description: "Completion status"
+    errors: []
+
+  # Toggle Complete Operation
+  toggle_complete:
+    name: "Toggle Task Complete"
+    description: "Toggle task completion status between complete and incomplete"
+    input:
+      type: "object"
+      properties:
+        task_id:
+          type: "integer"
+          description: "ID of task to toggle"
+          required: true
+          validation: "Must exist in repository"
+    output:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          description: "Task identifier"
+        title:
+          type: "string"
+          description: "Task title"
+        description:
+          type: "string"
+          description: "Task description or null"
+          nullable: true
+        completed:
+          type: "boolean"
+          description: "New completion status (toggled)"
+    errors:
+      - name: "TaskNotFound"
+        description: "Task with specified ID does not exist"
+        http_status: 404
+
+# Common Types
+types:
+  TaskId:
+    type: "integer"
+    description: "Unique task identifier"
+    constraints:
+      min: 1
+      description: "Must be positive integer"
+
+  Task:
+    type: "object"
+    description: "Task entity"
+    properties:
+      id:
+        $ref: "#/types/TaskId"
+      title:
+        type: "string"
+        description: "Task title"
+      description:
+        type: "string"
+        description: "Task description or null"
+        nullable: true
+      completed:
+        type: "boolean"
+        description: "Completion status"
+
+# Future Phase Mappings
+
+phase_ii_rest:
+  description: "Mapping to REST API endpoints in Phase II"
+  endpoints:
+    - operation: "create_task"
+      method: "POST"
+      path: "/tasks"
+    - operation: "update_task"
+      method: "PUT"
+      path: "/tasks/{task_id}"
+    - operation: "delete_task"
+      method: "DELETE"
+      path: "/tasks/{task_id}"
+    - operation: "view_tasks"
+      method: "GET"
+      path: "/tasks"
+    - operation: "toggle_complete"
+      method: "PATCH"
+      path: "/tasks/{task_id}/complete"
+
+phase_iii_mcp:
+  description: "Mapping to MCP tools in Phase III"
+  tools:
+    - operation: "create_task"
+      tool_name: "create_task"
+      description: "Create a new todo task"
+    - operation: "update_task"
+      tool_name: "update_task"
+      description: "Update an existing todo task"
+    - operation: "delete_task"
+      tool_name: "delete_task"
+      description: "Delete a todo task"
+    - operation: "view_tasks"
+      tool_name: "list_tasks"
+      description: "List all todo tasks"
+    - operation: "toggle_complete"
+      tool_name: "toggle_task_complete"
+      description: "Mark a task as complete or incomplete"
+
+phase_v_events:
+  description: "Mapping to events in Phase V"
+  events:
+    - operation: "create_task"
+      event_type: "TaskCreated"
+      payload: "#/types/Task"
+    - operation: "update_task"
+      event_type: "TaskUpdated"
+      payload: "#/types/Task"
+    - operation: "delete_task"
+      event_type: "TaskDeleted"
+      payload:
+        task_id: "#/types/TaskId"
+    - operation: "toggle_complete"
+      event_type:
+        - "TaskCompleted" (when toggled to true)
+        - "TaskReopened" (when toggled to false)
+      payload:
+        task_id: "#/types/TaskId"

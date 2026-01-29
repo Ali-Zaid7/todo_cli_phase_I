@@ -119,13 +119,17 @@ wheels = [
 [[package]]
 name = "phase-1-edited"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "specifyplus" },
+    { name = "todo-app" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "specifyplus", specifier = ">=0.0.20.post1" }]
+requires-dist = [
+    { name = "specifyplus", specifier = ">=0.0.20.post1" },
+    { name = "todo-app", specifier = ">=1.0" },
+]
 
 [[package]]
 name = "platformdirs"
@@ -201,6 +205,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/6c/7a/1e5b810b885d5ad28
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2f/04/99565f65cb2a7e9c9bd0d4cbe7f9c93d65e776b2d41eb36d30c753497a91/specifyplus-0.0.20.post1-py3-none-any.whl", hash = "sha256:938e479a845d18e14e8e6d2308c52f34b844f37f588c7b739bfe1656f297309f", size = 17057, upload-time = "2025-12-18T08:59:48.751Z" },
 ]
+
+[[package]]
+name = "todo-app"
+version = "1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6a/06/a8c7fdad43b05932a02986cc9c85ad0f8cc48f9cab821d68704f427cccc6/todo_app-1.0.tar.gz", hash = "sha256:517cae2fded11d8e3392d79492d9a60e79fba59cc77a2d09b7bb070b31faa029", size = 2764, upload-time = "2016-07-01T17:05:39.326Z" }
 
 [[package]]
 name = "truststore"

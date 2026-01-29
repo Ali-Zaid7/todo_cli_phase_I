@@ -1,0 +1,423 @@
+# Todo Application API Contract
+# Defines the interface between Presentation and Application layers
+# This contract ensures consistency across different interfaces (CLI, REST API, MCP tools)
+
+openapi: 3.0.3
+info:
+  title: Todo Application Service API
+  description: Contract for the Todo application service layer operations
+  version: 1.0.0
+  contact:
+    name: Todo Application Team
+    email: team@example.com
+
+paths:
+  /tasks:
+    post:
+      summary: Create a new task
+      description: Creates a new task with the provided title and optional description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Invalid request - title is empty or whitespace
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: Get all tasks
+      description: Retrieve all tasks in the current session
+      responses:
+        '200':
+          description: List of all tasks retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListResponse'
+        '204':
+          description: No tasks found in the session
+
+  /tasks/{id}:
+    get:
+      summary: Get task by ID
+      description: Retrieve a specific task by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Task identifier
+      responses:
+        '200':
+          description: Task retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      summary: Update a task
+      description: Update the title and/or description of an existing task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Task identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          description: Invalid request - no updates provided or title is empty
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Delete a task
+      description: Remove a task by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Task identifier
+      responses:
+        '204':
+          description: Task deleted successfully
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tasks/{id}/complete:
+    patch:
+      summary: Toggle task completion status
+      description: Mark a task as complete or incomplete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Task identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                complete:
+                  type: boolean
+                  description: True to mark complete, False to mark incomplete
+              required:
+                - complete
+      responses:
+        '200':
+          description: Task completion status updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    # Request Schemas
+    CreateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Task title (required, non-empty after trim)
+          minLength: 1
+          maxLength: 1000
+        description:
+          type: string
+          description: Optional task description
+          nullable: true
+          maxLength: 5000
+      required:
+        - title
+      example:
+        title: Buy groceries
+        description: Milk, eggs, bread
+
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: New task title (optional)
+          minLength: 1
+          maxLength: 1000
+        description:
+          type: string
+          description: New task description (optional)
+          nullable: true
+          maxLength: 5000
+      minProperties: 1  # At least one property must be provided
+      example:
+        title: Updated task title
+        description: Updated task description
+
+    # Response Schemas
+    TaskResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique task identifier
+          minimum: 1
+        title:
+          type: string
+          description: Task title
+          minLength: 1
+          maxLength: 1000
+        description:
+          type: string
+          description: Optional task description
+          nullable: true
+          maxLength: 5000
+        completed:
+          type: boolean
+          description: Whether the task is completed
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was created
+      required:
+        - id
+        - title
+        - completed
+        - created_at
+      example:
+        id: 1
+        title: Buy groceries
+        description: Milk, eggs, bread
+        completed: false
+        created_at: "2026-01-10T10:00:00Z"
+
+    TaskListResponse:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskResponse'
+        total_count:
+          type: integer
+          description: Total number of tasks
+        completed_count:
+          type: integer
+          description: Number of completed tasks
+        pending_count:
+          type: integer
+          description: Number of pending tasks
+      required:
+        - tasks
+      example:
+        tasks:
+          - id: 1
+            title: Buy groceries
+            description: Milk, eggs, bread
+            completed: false
+            created_at: "2026-01-10T10:00:00Z"
+          - id: 2
+            title: Walk the dog
+            description: null
+            completed: true
+            created_at: "2026-01-10T10:05:00Z"
+        total_count: 2
+        completed_count: 1
+        pending_count: 1
+
+    ErrorResponse:
+      type: object
+      properties:
+        error_code:
+          type: string
+          description: Machine-readable error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: string
+          description: Additional error details (optional)
+          nullable: true
+        task_id:
+          type: integer
+          description: Associated task ID if applicable (optional)
+          nullable: true
+      required:
+        - error_code
+        - message
+      example:
+        error_code: TASK_NOT_FOUND
+        message: Task with ID 999 not found
+        details: null
+        task_id: 999
+
+    # Internal Application Service Interface (Python)
+    ApplicationServiceInterface:
+      description: Python interface definition for the Todo application service
+      type: object
+      properties:
+        create_task:
+          description: Create a new task
+          type: object
+          properties:
+            request_type:
+              $ref: '#/components/schemas/CreateTaskRequest'
+            response_type:
+              $ref: '#/components/schemas/TaskResponse'
+            exceptions:
+              - InvalidTaskTitleError
+              - RepositoryError
+        get_all_tasks:
+          description: Get all tasks
+          type: object
+          properties:
+            request_type:
+              type: "null"
+            response_type:
+              $ref: '#/components/schemas/TaskListResponse'
+            exceptions:
+              - RepositoryError
+        get_task_by_id:
+          description: Get a specific task by ID
+          type: object
+          properties:
+            request_type:
+              type: object
+              properties:
+                id:
+                  type: integer
+            response_type:
+              $ref: '#/components/schemas/TaskResponse'
+            exceptions:
+              - TaskNotFoundError
+              - RepositoryError
+        update_task:
+          description: Update a task
+          type: object
+          properties:
+            request_type:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+            response_type:
+              $ref: '#/components/schemas/TaskResponse'
+            exceptions:
+              - TaskNotFoundError
+              - InvalidTaskTitleError
+              - UpdateConflictError
+              - RepositoryError
+        delete_task:
+          description: Delete a task
+          type: object
+          properties:
+            request_type:
+              type: object
+              properties:
+                id:
+                  type: integer
+            response_type:
+              type: "null"
+            exceptions:
+              - TaskNotFoundError
+              - RepositoryError
+        toggle_task_completion:
+          description: Toggle task completion status
+          type: object
+          properties:
+            request_type:
+              type: object
+              properties:
+                id:
+                  type: integer
+                complete:
+                  type: boolean
+            response_type:
+              $ref: '#/components/schemas/TaskResponse'
+            exceptions:
+              - TaskNotFoundError
+              - RepositoryError
+
+  # Custom Error Codes
+  parameters:
+    taskId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: Task identifier
+
+tags:
+  - name: tasks
+    description: Operations on tasks
+  - name: completion
+    description: Task completion operations
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development server
+  - url: https://api.todoapp.com/v1
+    description: Production server
+
+# This contract defines the interface that the Application layer exposes
+# It will be used by:
+# 1. CLI interface (Presentation layer) - adapted for console I/O
+# 2. REST API (Phase II) - directly mapped to HTTP endpoints
+# 3. MCP tools (Phase III) - adapted for AI tool calls
+# 4. Event services (Phase V) - as command handlers

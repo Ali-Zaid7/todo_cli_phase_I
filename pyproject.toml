@@ -1,9 +1,22 @@
 [project]
 name = "phase-1-edited"
 version = "0.1.0"
-description = "Add your description here"
+description = "Phase I In-Memory Todo Application - Spec-Driven Development Example"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "specifyplus>=0.0.20.post1",
+    "todo-app>=1.0",
 ]
+
+[tool.uv]
+package = true
+
+[project.scripts]
+todo-app = "src.presentation.cli.main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
